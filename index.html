@@ -238,465 +238,542 @@
         <button onclick="showView('admin-login-view')" class="flex flex-col items-center flex-1 text-slate-400 hover:text-slate-600 cursor-pointer"><i class="fa-solid fa-user-gear text-lg"></i><span class="text-[10px] mt-1 font-medium">관리자</span></button>
     </footer>
 
-    <script>
-        if(!localStorage.getItem('itda_reports')) localStorage.setItem('itda_reports', JSON.stringify([]));
-        if(!localStorage.getItem('itda_notices')) {
-            localStorage.setItem('itda_notices', JSON.stringify([
-                { id: 1, title: "📢 IT-DA 플랫폼 런칭 안내", content: "초기 비밀번호(1955xx)로 접속하신 후, 상단 비번변경 메뉴를 통해 고유 보안 비밀번호를 재지정해 주시기 바랍니다.", date: "최근" }
-            ]));
-        }
+   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
-        function initDatabase() {
-            if (localStorage.getItem('itda_users')) return;
-            let users = [];
-            for(let g = 1; g <= 3; g++) {
-                for(let c = 1; c <= 8; c++) {
-                    for(let n = 1; n <= 23; n++) {
-                        let id = `K-${g}${String(c).padStart(2,'0')}${String(n).padStart(2,'0')}`;
-                        users.push({ id: id, pw: '1955xx', type: 'student', grade: g });
-                    }
-                }
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDMF3hqOi8p6NLH5g5_GAnkwM05lVwWbVU",
+  authDomain: "itda-db.firebaseapp.com",
+  projectId: "itda-db",
+  storageBucket: "itda-db.firebasestorage.app",
+  messagingSenderId: "363232449496",
+  appId: "1:363232449496:web:e878c3f321fe4dac2b18ad",
+  measurementId: "G-5BHB522XWX"
+};
+
+// 파이어베이스 및 데이터베이스 초기화
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// 1. 페이지 로드 시 자동 로그인 상태 체크
+window.onload = function() {
+    if (sessionStorage.getItem('itda_session_id')) {
+        const savedType = sessionStorage.getItem('itda_session_type') || 'student';
+        const savedGrade = sessionStorage.getItem('itda_session_grade') || '1';
+        document.getElementById('auth-view').classList.add('hidden');
+        
+        const badge = document.getElementById('user-grade-badge');
+        if (badge) badge.innerText = savedType === 'teacher' ? '교직원' : `${savedGrade}학년`;
+        
+        goHome();
+    } else {
+        showView('auth-view');
+    }
+};
+
+function verifyMaster() {
+    return prompt("보안구역입니다. 마스터 암호(roma3231)를 입력하세요.") === 'roma3231';
+}
+
+// 2. [로그인 및 자동 회원등록] - 구글 클라우드 DB 연동
+async function loginUser() {
+    const id = document.getElementById('login-id').value.trim().toUpperCase();
+    const pw = document.getElementById('login-pw').value;
+    if(!id || !pw) return alert("입력칸을 채워주세요.");
+
+    try {
+        const userDoc = await db.collection('users').doc(id).get();
+        
+        if (userDoc.exists) {
+            const userData = userDoc.data();
+            if (userData.pw === pw) {
+                completeLogin(id, userData.type, userData.grade);
+            } else {
+                alert("아이디 또는 비밀번호가 일치하지 않습니다.");
             }
-            for(let t = 1; t <= 60; t++) {
-                users.push({ id: `T-${String(t).padStart(3,'0')}`, pw: '1955xx', type: 'teacher' });
-            }
-            localStorage.setItem('itda_users', JSON.stringify(users));
-        }
-
-        function verifyMaster() {
-            return prompt("보안구역입니다. 마스터 암호(roma3231)를 입력하세요.") === 'roma3231';
-        }
-
-        function loginUser() {
-            const id = document.getElementById('login-id').value.trim().toUpperCase();
-            const pw = document.getElementById('login-pw').value;
-            if(!id || !pw) return alert("입력칸을 채워주세요.");
-
-            const users = JSON.parse(localStorage.getItem('itda_users'));
-            const user = users.find(u => u.id === id && u.pw === pw);
-
-            if (user) {
-                sessionStorage.setItem('itda_session_id', user.id);
-                document.getElementById('auth-view').classList.add('hidden');
-                document.getElementById('user-grade-badge').innerText = user.type === 'teacher' ? '교직원' : `${user.grade}학년`;
-                goHome();
+        } else {
+            // 💡 학번 형식 정규식 수정 완료: K- 뒤에 숫자 5자리가 정확히 오도록 고침!
+            const studentRegex = /^K-[1-3]\d{4}$/;
+            const teacherRegex = /^T-\d{3}$/;
+            
+            if (pw === '1955xx' && (studentRegex.test(id) || teacherRegex.test(id))) {
+                const isTeacher = id.startsWith('T-');
+                const grade = isTeacher ? 'T' : parseInt(id.charAt(2));
+                const type = isTeacher ? 'teacher' : 'student';
+                
+                await db.collection('users').doc(id).set({
+                    id: id, pw: '1955xx', type: type, grade: grade
+                });
+                completeLogin(id, type, grade);
             } else {
                 alert("아이디 또는 비밀번호가 일치하지 않습니다.");
             }
         }
+    } catch (error) {
+        alert("서버 통신 에러: " + error.message);
+    }
+}
 
-        function changePassword() {
-            const currentId = sessionStorage.getItem('itda_session_id');
-            const newPw = prompt("새로운 비밀번호를 입력하세요:");
-            if(!newPw) return;
+function completeLogin(id, type, grade) {
+    sessionStorage.setItem('itda_session_id', id);
+    sessionStorage.setItem('itda_session_type', type);
+    sessionStorage.setItem('itda_session_grade', grade);
+    document.getElementById('auth-view').classList.add('hidden');
+    
+    const badge = document.getElementById('user-grade-badge');
+    if (badge) badge.innerText = type === 'teacher' ? '교직원' : `${grade}학년`;
+    
+    goHome();
+}
 
-            let users = JSON.parse(localStorage.getItem('itda_users'));
-            let idx = users.findIndex(u => u.id === currentId);
-            if(idx > -1) {
-                users[idx].pw = newPw;
-                localStorage.setItem('itda_users', JSON.stringify(users));
-                alert("비밀번호 변경이 정상 완료되었습니다.");
-            }
+// 3. [비밀번호 변경]
+async function changePassword() {
+    const currentId = sessionStorage.getItem('itda_session_id');
+    const newPw = prompt("새로운 비밀번호를 입력하세요:");
+    if(!newPw) return;
+
+    try {
+        await db.collection('users').doc(currentId).update({ pw: newPw });
+        alert("비밀번호 변경 완료! 다음 로그인부터 적용됩니다.");
+    } catch (error) {
+        alert("비밀번호 변경 실패: " + error.message);
+    }
+}
+
+function getEnhancedTemplate(text) {
+    return `[건의 요약 배경]\n- 교내 불편 사안에 대한 학생회 조치 및 피드백 요청 건입니다.\n\n[상세 현황 및 문제점]\n- 현재 상황 개요: ${text}\n- 해당 불편사항으로 인해 다수의 학우들이 교내 활동 시 지장을 겪는 것으로 판독됩니다.\n\n[개선 방안 및 기대 효과]\n- 관련 부서 검토 및 신속한 물품/시설 보수를 건의드립니다.\n- 인프라 개선 시 학업 만족도 상향 효과를 기대할 수 있습니다.`;
+}
+
+function goToStep2() {
+    const content = document.getElementById('form-content').value.trim();
+    if(!content) return alert("건의사항 본문 내용을 먼저 입력해 주세요.");
+    document.getElementById('step2-ai-text').innerText = getEnhancedTemplate(content);
+    document.getElementById('form-step-1').classList.add('hidden');
+    document.getElementById('form-step-2').classList.remove('hidden');
+}
+
+function backToStep1() {
+    document.getElementById('form-step-2').classList.add('hidden');
+    document.getElementById('form-step-1').classList.remove('hidden');
+}
+
+function copyAiEnhancedText() {
+    const text = document.getElementById('step2-ai-text').innerText;
+    navigator.clipboard.writeText(text).then(() => {
+        alert("AI 표준 서식이 클립보드에 복사되었습니다!");
+    });
+}
+
+function runAiAnalysis(content) {
+    let category = "일반 및 기타 불편";
+    if(content.includes("화장실") || content.includes("휴지") || content.includes("변기") || content.includes("수도")) category = "교내 시설보수";
+    else if(content.includes("급식") || content.includes("식당") || content.includes("메뉴") || content.includes("맛")) category = "복지/급식 개선";
+    else if(content.includes("에어컨") || content.includes("히터") || content.includes("추워") || content.includes("더워")) category = "냉난방 제어";
+    
+    let summary = content.length > 25 ? content.substring(0, 25) + "..." : content;
+    return { category, summary };
+}
+
+function showView(viewId) {
+    if(!sessionStorage.getItem('itda_session_id') && viewId !== 'auth-view') {
+        document.querySelectorAll('.view-section').forEach(v => v.classList.add('hidden'));
+        document.getElementById('auth-view').classList.remove('hidden');
+        return;
+    }
+    document.querySelectorAll('.view-section').forEach(view => view.classList.add('hidden'));
+    document.getElementById(viewId).classList.remove('hidden');
+    
+    if(viewId === 'home-view') {
+        renderNotices();
+        document.getElementById('my-status-container').classList.add('hidden');
+        document.getElementById('search-student-id').value = '';
+    }
+    if(viewId === 'form-view') {
+        document.getElementById('form-step-1').classList.remove('hidden');
+        document.getElementById('form-step-2').classList.add('hidden');
+    }
+    if(viewId === 'admin-dashboard-view') switchAdminTab('complaints');
+}
+
+function goHome() { showView('home-view'); }
+
+// 4. [건의사항 전송] - 구글 Firestore 실시간 전송
+async function submitForm() {
+    const location = document.getElementById('form-location').value;
+    const rawContent = document.getElementById('form-content').value.trim();
+    const stdId = document.getElementById('form-student-id').value.trim().toUpperCase();
+    const finalAiContent = document.getElementById('step2-ai-text').innerText;
+
+    const aiResult = runAiAnalysis(rawContent);
+
+    try {
+        await db.collection('reports').add({
+            writer: sessionStorage.getItem('itda_session_id'),
+            studentId: stdId || null, 
+            displayIdentity: stdId ? `${stdId}` : "익명 학우",
+            location: location || "교내 공통 구역",
+            content: finalAiContent,
+            status: "접수됨",
+            aiCategory: aiResult.category,
+            aiSummary: aiResult.summary,
+            date: new Date().toLocaleDateString(),
+            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        document.getElementById('form-location').value = '';
+        document.getElementById('form-content').value = '';
+        document.getElementById('form-student-id').value = '';
+        
+        document.getElementById('success-modal').classList.remove('hidden');
+    } catch (error) {
+        alert("서버 전송 실패: " + error.message);
+    }
+}
+
+function closeSuccessModal() {
+    document.getElementById('success-modal').classList.add('hidden');
+    goHome();
+}
+
+// 5. [학생용 내 건의 상태 실시간 조회]
+async function checkMyReportStatus() {
+    const stdId = document.getElementById('search-student-id').value.trim().toUpperCase();
+    const container = document.getElementById('my-status-container');
+    container.innerHTML = '';
+
+    if(!stdId) return alert("조회할 학번을 입력하세요.");
+
+    try {
+        const snapshot = await db.collection('reports').where('studentId', '==', stdId).get();
+        container.classList.remove('hidden');
+
+        if(snapshot.empty) {
+            container.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-3">해당 학번으로 제출된 건의 내역이 없습니다.</p>`;
+            return;
         }
 
-        function getEnhancedTemplate(text) {
-            return `[건의 요약 배경]
-- 교내 불편 사안에 대한 학생회 조치 및 피드백 요청 건입니다.
+        snapshot.forEach(doc => {
+            const r = doc.data();
+            let statusColor = "bg-amber-100 text-amber-800";
+            if(r.status === "처리중") statusColor = "bg-blue-100 text-blue-800";
+            if(r.status === "완료") statusColor = "bg-emerald-100 text-emerald-800";
 
-[상세 현황 및 문제점]
-- 현재 상황 개요: ${text}
-- 해당 불편사항으로 인해 다수의 학우들이 교내 활동 시 지장을 겪는 것으로 판독됩니다.
+            container.innerHTML += `
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs flex justify-between items-center animate-fade-in">
+                    <div class="truncate pr-2">
+                        <span class="font-bold text-slate-800 block text-[11px]">${r.location} <span class="text-slate-400 font-normal">(${r.date})</span></span>
+                        <span class="text-slate-500 text-[10px] truncate block mt-0.5">요약: ${r.aiSummary}</span>
+                    </div>
+                    <span class="text-[10px] font-black px-2 py-0.5 rounded ${statusColor} shrink-0">${r.status}</span>
+                </div>`;
+        });
+    } catch (error) {
+        alert("조회 실패: " + error.message);
+    }
+}
 
-[개선 방안 및 기대 효과]
-- 관련 부서 검토 및 신속한 물품/시설 보수를 건의드립니다.
-- 인프라 개선 시 학업 만족도 상향 효과를 기대할 수 있습니다.`;
+// 6. [메인 화면 공지사항 불러오기]
+async function renderNotices() {
+    const container = document.getElementById('notice-container');
+    if(!container) return;
+    container.innerHTML = '';
+
+    try {
+        const snapshot = await db.collection('notices').get();
+        if(snapshot.empty) {
+            container.innerHTML = `<div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm text-xs text-slate-400 text-center">등록된 공지사항이 없습니다.</div>`;
+            return;
+        }
+        snapshot.forEach(doc => {
+            const n = doc.data();
+            container.innerHTML += `
+                <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                    <h4 class="font-bold text-slate-900 text-sm flex justify-between"><span>${n.title}</span><span class="text-[9px] text-slate-400 font-normal">${n.date}</span></h4>
+                    <p class="text-xs text-slate-600 mt-1.5 whitespace-pre-line leading-relaxed">${n.content}</p>
+                </div>`;
+        });
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+function loginAdmin() {
+    const pw = document.getElementById('admin-password').value;
+    if(pw === 'roma2008') {
+        document.getElementById('admin-password').value = '';
+        showView('admin-dashboard-view');
+    } else {
+        alert("관리자 암호가 올바르지 않습니다.");
+    }
+}
+
+function switchAdminTab(tabId) {
+    document.querySelectorAll('.admin-tab-content').forEach(tab => tab.classList.add('hidden'));
+    document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+    document.querySelectorAll('.admin-tab-btn').forEach(btn => btn.classList.remove('tab-active'));
+    document.getElementById('btn-tab-' + tabId).classList.add('tab-active');
+
+    if(tabId === 'complaints') renderAdminReports();
+    if(tabId === 'notices') renderAdminNoticeManager();
+    if(tabId === 'accounts') renderAccountList();
+}
+
+function toggleReportAccordion(id) {
+    const detailPanel = document.getElementById(`report-detail-${id}`);
+    const chevron = document.getElementById(`chevron-${id}`);
+    if(detailPanel.classList.contains('hidden')) {
+        detailPanel.classList.remove('hidden');
+        chevron.style.transform = "rotate(180deg)";
+    } else {
+        detailPanel.classList.add('hidden');
+        chevron.style.transform = "rotate(0deg)";
+    }
+}
+
+function toggleSelectAllReports(isChecked) {
+    const checkboxes = document.querySelectorAll('.report-item-checkbox');
+    checkboxes.forEach(cb => cb.checked = isChecked);
+}
+
+// 7. [관리자용 전교생 건의사항 실시간 제어]
+async function renderAdminReports() {
+    const container = document.getElementById('admin-report-list');
+    container.innerHTML = '';
+    document.getElementById('admin-select-all').checked = false;
+
+    try {
+        const snapshot = await db.collection('reports').get();
+        if(snapshot.empty) {
+            container.innerHTML = '<p class="text-xs text-center text-slate-400 py-10">접수된 건의 내역이 없습니다.</p>';
+            return;
         }
 
-        function goToStep2() {
-            const content = document.getElementById('form-content').value.trim();
-            if(!content) return alert("건의사항 본문 내용을 먼저 입력해 주세요.");
+        snapshot.forEach(doc => {
+            const r = doc.data();
+            const docId = doc.id;
+            let badgeColor = "bg-amber-100 text-amber-800";
+            if(r.status === "처리중") badgeColor = "bg-blue-100 text-blue-800";
+            if(r.status === "완료") badgeColor = "bg-emerald-100 text-emerald-800";
 
-            document.getElementById('step2-ai-text').innerText = getEnhancedTemplate(content);
-
-            document.getElementById('form-step-1').classList.add('hidden');
-            document.getElementById('form-step-2').classList.remove('hidden');
-        }
-
-        function backToStep1() {
-            document.getElementById('form-step-2').classList.add('hidden');
-            document.getElementById('form-step-1').classList.remove('hidden');
-        }
-
-        function copyAiEnhancedText() {
-            const text = document.getElementById('step2-ai-text').innerText;
-            navigator.clipboard.writeText(text).then(() => {
-                alert("AI가 다듬어낸 표준 서식이 클립보드에 복사되었습니다!");
-            });
-        }
-
-        function runAiAnalysis(content) {
-            let category = "일반 및 기타 불편";
-            if(content.includes("화장실") || content.includes("휴지") || content.includes("변기") || content.includes("수도")) category = "교내 시설보수";
-            else if(content.includes("급식") || content.includes("식당") || content.includes("메뉴") || content.includes("맛")) category = "복지/급식 개선";
-            else if(content.includes("에어컨") || content.includes("히터") || content.includes("추워") || content.includes("더워")) category = "냉난방 제어";
-            
-            let summary = content.length > 25 ? content.substring(0, 25) + "..." : content;
-            return { category, summary };
-        }
-
-        function showView(viewId) {
-            if(!sessionStorage.getItem('itda_session_id') && viewId !== 'auth-view') {
-                document.querySelectorAll('.view-section').forEach(v => v.classList.add('hidden'));
-                document.getElementById('auth-view').classList.remove('hidden');
-                return;
-            }
-            document.querySelectorAll('.view-section').forEach(view => view.classList.add('hidden'));
-            document.getElementById(viewId).classList.remove('hidden');
-            
-            if(viewId === 'home-view') {
-                renderNotices();
-                document.getElementById('my-status-container').classList.add('hidden');
-                document.getElementById('search-student-id').value = '';
-            }
-            if(viewId === 'form-view') {
-                document.getElementById('form-step-1').classList.remove('hidden');
-                document.getElementById('form-step-2').classList.add('hidden');
-            }
-            if(viewId === 'admin-dashboard-view') switchAdminTab('complaints');
-        }
-
-        function goHome() { showView('home-view'); }
-
-        function submitForm() {
-            const location = document.getElementById('form-location').value;
-            const rawContent = document.getElementById('form-content').value.trim();
-            const stdId = document.getElementById('form-student-id').value.trim().toUpperCase();
-            const finalAiContent = document.getElementById('step2-ai-text').innerText;
-
-            const reports = JSON.parse(localStorage.getItem('itda_reports'));
-            const aiResult = runAiAnalysis(rawContent);
-
-            reports.unshift({
-                id: Date.now(),
-                writer: sessionStorage.getItem('itda_session_id'),
-                studentId: stdId || null, 
-                displayIdentity: stdId ? `${stdId}` : "익명 학우",
-                location: location || "교내 공통 구역",
-                content: finalAiContent,
-                status: "접수됨",
-                aiCategory: aiResult.category,
-                aiSummary: aiResult.summary,
-                date: new Date().toLocaleDateString()
-            });
-
-            localStorage.setItem('itda_reports', JSON.stringify(reports));
-
-            document.getElementById('form-location').value = '';
-            document.getElementById('form-content').value = '';
-            document.getElementById('form-student-id').value = '';
-            
-            document.getElementById('success-modal').classList.remove('hidden');
-        }
-
-        function closeSuccessModal() {
-            document.getElementById('success-modal').classList.add('hidden');
-            goHome();
-        }
-
-        function checkMyReportStatus() {
-            const stdId = document.getElementById('search-student-id').value.trim().toUpperCase();
-            const container = document.getElementById('my-status-container');
-            container.innerHTML = '';
-
-            if(!stdId) return alert("조회할 학번을 입력하세요.");
-
-            const reports = JSON.parse(localStorage.getItem('itda_reports')) || [];
-            const myReports = reports.filter(r => r.studentId === stdId);
-
-            container.classList.remove('hidden');
-            if(myReports.length === 0) {
-                container.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-3">해당 학번으로 제출된 건의 내역을 찾을 수 없습니다.</p>`;
-                return;
-            }
-
-            myReports.forEach(r => {
-                let statusColor = "bg-amber-100 text-amber-800";
-                if(r.status === "처리중") statusColor = "bg-blue-100 text-blue-800";
-                if(r.status === "완료") statusColor = "bg-emerald-100 text-emerald-800";
-
-                container.innerHTML += `
-                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs flex justify-between items-center animate-fade-in">
-                        <div class="truncate pr-2">
-                            <span class="font-bold text-slate-800 block text-[11px]">${r.location} <span class="text-slate-400 font-normal">(${r.date})</span></span>
-                            <span class="text-slate-500 text-[10px] truncate block mt-0.5">요약: ${r.aiSummary}</span>
-                        </div>
-                        <span class="text-[10px] font-black px-2 py-0.5 rounded ${statusColor} shrink-0">${r.status}</span>
-                    </div>`;
-            });
-        }
-
-        function renderNotices() {
-            const notices = JSON.parse(localStorage.getItem('itda_notices'));
-            const container = document.getElementById('notice-container');
-            container.innerHTML = '';
-            notices.forEach(n => {
-                container.innerHTML += `
-                    <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-                        <h4 class="font-bold text-slate-900 text-sm flex justify-between"><span>${n.title}</span><span class="text-[9px] text-slate-400 font-normal">${n.date}</span></h4>
-                        <p class="text-xs text-slate-600 mt-1.5 whitespace-pre-line leading-relaxed">${n.content}</p>
-                    </div>`;
-            });
-        }
-
-        function loginAdmin() {
-            const pw = document.getElementById('admin-password').value;
-            if(pw === 'roma2008') {
-                document.getElementById('admin-password').value = '';
-                showView('admin-dashboard-view');
-            } else {
-                alert("관리자 비밀번호인증이 거부되었습니다.");
-            }
-        }
-
-        function switchAdminTab(tabId) {
-            document.querySelectorAll('.admin-tab-content').forEach(tab => tab.classList.add('hidden'));
-            document.getElementById('tab-' + tabId).classList.remove('hidden');
-
-            document.querySelectorAll('.admin-tab-btn').forEach(btn => btn.classList.remove('tab-active'));
-            document.getElementById('btn-tab-' + tabId).classList.add('tab-active');
-
-            if(tabId === 'complaints') renderAdminReports();
-            if(tabId === 'notices') renderAdminNoticeManager();
-            if(tabId === 'accounts') renderAccountList();
-        }
-
-        function toggleReportAccordion(id) {
-            const detailPanel = document.getElementById(`report-detail-${id}`);
-            const chevron = document.getElementById(`chevron-${id}`);
-            if(detailPanel.classList.contains('hidden')) {
-                detailPanel.classList.remove('hidden');
-                chevron.style.transform = "rotate(180deg)";
-            } else {
-                detailPanel.classList.add('hidden');
-                chevron.style.transform = "rotate(0deg)";
-            }
-        }
-
-        function toggleSelectAllReports(isChecked) {
-            const checkboxes = document.querySelectorAll('.report-item-checkbox');
-            checkboxes.forEach(cb => cb.checked = isChecked);
-        }
-
-        function adminDeleteSingleReport(id) {
-            if(!confirm("이 건의사항 항목을 파기하시겠습니까?")) return;
-            let reports = JSON.parse(localStorage.getItem('itda_reports'));
-            reports = reports.filter(r => r.id !== id);
-            localStorage.setItem('itda_reports', JSON.stringify(reports));
-            renderAdminReports();
-        }
-
-        function adminDeleteSelectedReports() {
-            const checkedBoxes = document.querySelectorAll('.report-item-checkbox:checked');
-            if(checkedBoxes.length === 0) return alert("삭제 체크된 항목이 단 하나도 없습니다.");
-            if(!confirm(`선택된 ${checkedBoxes.length}개의 건의사항을 관제 센터에서 일괄 영구 파기하시겠습니까?`)) return;
-
-            let reports = JSON.parse(localStorage.getItem('itda_reports'));
-            const targetIds = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
-            
-            reports = reports.filter(r => !targetIds.includes(r.id));
-            localStorage.setItem('itda_reports', JSON.stringify(reports));
-            renderAdminReports();
-        }
-
-        function updateReportStatus(id, newStatus) {
-            let reports = JSON.parse(localStorage.getItem('itda_reports'));
-            let idx = reports.findIndex(r => r.id === id);
-            if(idx > -1) {
-                reports[idx].status = newStatus;
-                localStorage.setItem('itda_reports', JSON.stringify(reports));
-                renderAdminReports();
-            }
-        }
-
-        function renderAdminReports() {
-            const reports = JSON.parse(localStorage.getItem('itda_reports'));
-            const container = document.getElementById('admin-report-list');
-            container.innerHTML = '';
-            document.getElementById('admin-select-all').checked = false;
-
-            if(reports.length === 0) {
-                container.innerHTML = '<p class="text-xs text-center text-slate-400 py-10">접수된 건의 내역이 아예 존재하지 않습니다.</p>';
-                return;
-            }
-
-            reports.forEach(r => {
-                let badgeColor = "bg-amber-100 text-amber-800";
-                if(r.status === "처리중") badgeColor = "bg-blue-100 text-blue-800";
-                if(r.status === "완료") badgeColor = "bg-emerald-100 text-emerald-800";
-
-                container.innerHTML += `
-                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden transition-all">
-                        <div class="p-3 flex items-center justify-between gap-2 hover:bg-slate-50/80 transition select-none">
-                            <div class="flex items-center space-x-3 flex-grow min-w-0">
-                                <input type="checkbox" value="${r.id}" class="report-item-checkbox rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-4 h-4 shrink-0">
-                                <div class="truncate flex-grow cursor-pointer" onclick="toggleReportAccordion(${r.id})">
-                                    <div class="flex items-center space-x-2">
-                                        <span class="text-xs font-black text-slate-800">${r.displayIdentity}</span>
-                                        <span class="text-[10px] text-slate-400 font-medium">${r.date}</span>
-                                    </div>
-                                    <p class="text-xs text-blue-600 font-bold truncate mt-0.5">[${r.aiCategory}] ${r.aiSummary}</p>
+            container.innerHTML += `
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-3 flex items-center justify-between gap-2 hover:bg-slate-50/80 transition">
+                        <div class="flex items-center space-x-3 flex-grow min-w-0">
+                            <input type="checkbox" value="${docId}" class="report-item-checkbox rounded border-slate-300 text-blue-600 w-4 h-4">
+                            <div class="truncate flex-grow cursor-pointer" onclick="toggleReportAccordion('${docId}')">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-xs font-black text-slate-800">${r.displayIdentity}</span>
+                                    <span class="text-[10px] text-slate-400">${r.date}</span>
                                 </div>
-                            </div>
-                            
-                            <div class="flex items-center space-x-2 shrink-0">
-                                <span class="text-[10px] font-black px-1.5 py-0.5 rounded-md ${badgeColor}">${r.status}</span>
-                                <button onclick="adminDeleteSingleReport(${r.id})" class="text-slate-300 hover:text-red-500 p-1 transition cursor-pointer">
-                                    <i class="fa-solid fa-trash-can text-xs"></i>
-                                </button>
-                                <i id="chevron-${r.id}" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform duration-200 cursor-pointer p-1" onclick="toggleReportAccordion(${r.id})"></i>
+                                <p class="text-xs text-blue-600 font-bold truncate mt-0.5">[${r.aiCategory}] ${r.aiSummary}</p>
                             </div>
                         </div>
-
-                        <div id="report-detail-${r.id}" class="hidden border-t border-slate-100 bg-slate-50/60 p-4 space-y-3 text-xs animate-fade-in">
-                            <div class="flex justify-between items-center bg-white p-2.5 rounded-lg border border-slate-100">
-                                <div>
-                                    <p class="text-slate-400 text-[10px]">계정 ID: <span class="font-bold text-slate-700">${r.writer}</span></p>
-                                    <p class="text-slate-400 text-[10px]">상세 위치: <span class="font-bold text-slate-700">${r.location}</span></p>
-                                </div>
-                                <div class="text-right">
-                                    <label class="block text-[9px] font-bold text-slate-400 mb-0.5">상태 제어전환</label>
-                                    <select onchange="updateReportStatus(${r.id}, this.value)" class="text-xs border rounded p-1 bg-white font-bold text-slate-700 outline-none">
-                                        <option value="접수됨" ${r.status === '접수됨' ? 'selected' : ''}>접수완료</option>
-                                        <option value="처리중" ${r.status === '처리중' ? 'selected' : ''}>처리전환</option>
-                                        <option value="완료" ${r.status === '완료' ? 'selected' : ''}>종결처리</option>
-                                    </select>
-                                </div>
+                        <div class="flex items-center space-x-2 shrink-0">
+                            <span class="text-[10px] font-black px-1.5 py-0.5 rounded-md ${badgeColor}">${r.status}</span>
+                            <button onclick="adminDeleteSingleReport('${docId}')" class="text-slate-300 hover:text-red-500 p-1">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                            <i id="chevron-${docId}" class="fa-solid fa-chevron-down text-xs text-slate-400 p-1 cursor-pointer" onclick="toggleReportAccordion('${docId}')"></i>
+                        </div>
+                    </div>
+                    <div id="report-detail-${docId}" class="hidden border-t border-slate-100 bg-slate-50/60 p-4 space-y-3 text-xs">
+                        <div class="flex justify-between items-center bg-white p-2.5 rounded-lg border border-slate-100">
+                            <div>
+                                <p class="text-slate-400 text-[10px]">계정 ID: <span class="font-bold text-slate-700">${r.writer}</span></p>
+                                <p class="text-slate-400 text-[10px]">상세 위치: <span class="font-bold text-slate-700">${r.location}</span></p>
                             </div>
-                            <div class="bg-white p-3 rounded-xl border border-slate-200 whitespace-pre-line text-slate-800 font-medium leading-relaxed shadow-inner">
-                                ${r.content}
+                            <div>
+                                <select onchange="updateReportStatus('${docId}', this.value)" class="text-xs border rounded p-1 bg-white font-bold text-slate-700">
+                                    <option value="접수됨" ${r.status === '접수됨' ? 'selected' : ''}>접수완료</option>
+                                    <option value="처리중" ${r.status === '처리중' ? 'selected' : ''}>처리전환</option>
+                                    <option value="완료" ${r.status === '완료' ? 'selected' : ''}>종결처리</option>
+                                </select>
                             </div>
                         </div>
-                    </div>`;
-            });
-        }
-
-        function renderAdminNoticeManager() {
-            const notices = JSON.parse(localStorage.getItem('itda_notices'));
-            const container = document.getElementById('admin-notice-list');
-            container.innerHTML = '';
-            if(notices.length === 0) {
-                container.innerHTML = '<p class="text-xs text-center text-slate-400 py-4">등록된 공지가 없습니다.</p>';
-                return;
-            }
-            notices.forEach(n => {
-                container.innerHTML += `
-                    <div class="flex justify-between items-center bg-slate-50 p-3 border rounded-xl text-xs">
-                        <div class="truncate max-w-[240px]">
-                            <span class="font-bold block text-slate-900">${n.title}</span>
-                            <span class="text-[10px] text-slate-400 truncate block">${n.content}</span>
+                        <div class="bg-white p-3 rounded-xl border border-slate-200 whitespace-pre-line text-slate-800 leading-relaxed shadow-inner">
+                            ${r.content}
                         </div>
-                        <button onclick="deleteNotice(${n.id})" class="bg-red-50 text-red-600 border border-red-200 px-2.5 py-1.5 rounded-lg font-bold hover:bg-red-100 transition cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
-                    </div>`;
-            });
+                    </div>
+                </div>`;
+        });
+    } catch (error) {
+        alert("데이터 불러오기 실패");
+    }
+}
+
+async function updateReportStatus(id, newStatus) {
+    try {
+        await db.collection('reports').doc(id).update({ status: newStatus });
+        renderAdminReports();
+    } catch (error) {
+         alert("상태 변경 실패");
+    }
+}
+
+async function adminDeleteSingleReport(id) {
+    if(!confirm("이 건의사항을 파기하시겠습니까?")) return;
+    try {
+        await db.collection('reports').doc(id).delete();
+        renderAdminReports();
+    } catch (error) {
+        alert("삭제 실패");
+    }
+}
+
+async function adminDeleteSelectedReports() {
+    const checkedBoxes = document.querySelectorAll('.report-item-checkbox:checked');
+    if(checkedBoxes.length === 0) return alert("선택된 항목이 없습니다.");
+    if(!confirm(`선택한 ${checkedBoxes.length}개의 건의사항을 일괄 영구 파기합니까?`)) return;
+
+    try {
+        for(let cb of checkedBoxes) {
+            await db.collection('reports').doc(cb.value).delete();
         }
+        renderAdminReports();
+    } catch (error) {
+        alert("일괄 삭제 실패");
+    }
+}
 
-        function addNotice() {
-            const title = document.getElementById('notice-title').value.trim();
-            const content = document.getElementById('notice-content').value.trim();
-            if(!title || !content) return alert("빈칸을 채우세요.");
-            const notices = JSON.parse(localStorage.getItem('itda_notices'));
-            notices.unshift({ id: Date.now(), title, content, date: new Date().toLocaleDateString() });
-            localStorage.setItem('itda_notices', JSON.stringify(notices));
-            document.getElementById('notice-title').value = '';
-            document.getElementById('notice-content').value = '';
-            renderAdminNoticeManager();
-            alert("공지가 반영되었습니다.");
+// 8. [공지사항 서버 관리]
+async function renderAdminNoticeManager() {
+    const container = document.getElementById('admin-notice-list');
+    container.innerHTML = '';
+    try {
+        const snapshot = await db.collection('notices').get();
+        if(snapshot.empty) {
+            container.innerHTML = '<p class="text-xs text-center text-slate-400 py-4">등록된 공지가 없습니다.</p>';
+            return;
         }
+        snapshot.forEach(doc => {
+            const n = doc.data();
+            const docId = doc.id;
+            container.innerHTML += `
+                <div class="flex justify-between items-center bg-slate-50 p-3 border rounded-xl text-xs">
+                    <div class="truncate max-w-[240px]">
+                        <span class="font-bold block text-slate-900">${n.title}</span>
+                        <span class="text-[10px] text-slate-400 truncate block">${n.content}</span>
+                    </div>
+                    <button onclick="deleteNotice('${docId}')" class="bg-red-50 text-red-600 border border-red-200 px-2.5 py-1.5 rounded-lg font-bold hover:bg-red-100"><i class="fa-solid fa-trash-can"></i></button>
+                </div>`;
+        });
+    } catch (error) {
+        console.error(error);
+    }
+}
 
-        function deleteNotice(id) {
-            if(!confirm("이 공지사항을 삭제하겠습니까?")) return;
-            let notices = JSON.parse(localStorage.getItem('itda_notices'));
-            notices = notices.filter(n => n.id !== id);
-            localStorage.setItem('itda_notices', JSON.stringify(notices));
-            renderAdminNoticeManager();
-        }
+async function addNotice() {
+    const title = document.getElementById('notice-title').value.trim();
+    const content = document.getElementById('notice-content').value.trim();
+    if(!title || !content) return alert("빈칸을 채우세요.");
 
-        function renderAccountList() {
-            const search = document.getElementById('search-account').value.toUpperCase();
-            let users = JSON.parse(localStorage.getItem('itda_users'));
-            if(search) users = users.filter(u => u.id.includes(search));
-            users = users.slice(0, 40); 
+    try {
+        await db.collection('notices').add({
+            title, content, date: new Date().toLocaleDateString()
+        });
+        document.getElementById('notice-title').value = '';
+        document.getElementById('notice-content').value = '';
+        renderAdminNoticeManager();
+        alert("공지사항이 반영되었습니다.");
+    } catch (error) {
+        alert("공지 등록 실패");
+    }
+}
 
-            const container = document.getElementById('admin-account-list');
-            container.innerHTML = '';
-            users.forEach(u => {
-                container.innerHTML += `
-                    <div class="flex justify-between items-center bg-slate-50 p-2 border rounded-lg text-xs">
-                        <span class="font-bold w-20">${u.id}</span>
-                        <span class="text-slate-400 w-16">비번: ${u.pw === '1955xx' ? '초기값' : '보안변경'}</span>
-                        <div class="space-x-1">
-                            <button onclick="adminResetPw('${u.id}')" class="bg-amber-100 text-amber-700 px-2 py-1 rounded font-bold">리셋</button>
-                            <button onclick="adminDeleteUser('${u.id}')" class="bg-red-100 text-red-700 px-2 py-1 rounded font-bold">파기</button>
-                        </div>
-                    </div>`;
-            });
-        }
+async function deleteNotice(id) {
+    if(!confirm("이 공지사항을 삭제하시겠습니까?")) return;
+    try {
+        await db.collection('notices').doc(id).delete();
+        renderAdminNoticeManager();
+    } catch (error) {
+        alert("공지 파기 실패");
+    }
+}
 
-        function adminAddStudent() {
-            const g = document.getElementById('add-grade').value;
-            const c = document.getElementById('add-class').value;
-            const n = document.getElementById('add-num').value;
-            if(!g || !c || !n) return alert("인적사항을 채우세요.");
-            const newId = `K-${g}${String(c).padStart(2,'0')}${String(n).padStart(2,'0')}`;
-            _addAccountCore(newId, 'student', g);
-        }
+// 9. [계정 명부 원격 제어 및 학생 발급]
+async function renderAccountList() {
+    const search = document.getElementById('search-account').value.toUpperCase();
+    const container = document.getElementById('admin-account-list');
+    container.innerHTML = '';
 
-        function adminAddTeacher() {
-            const num = document.getElementById('add-teacher-num').value;
-            if(!num) return alert("교직원 순번을 기입하세요.");
-            const newId = `T-${String(num).padStart(3,'0')}`;
-            _addAccountCore(newId, 'teacher', 'T');
-        }
+    try {
+        const snapshot = await db.collection('users').limit(40).get();
+        snapshot.forEach(doc => {
+            const u = doc.data();
+            if(search && !u.id.includes(search)) return;
+            container.innerHTML += `
+                <div class="flex justify-between items-center bg-slate-50 p-2 border rounded-lg text-xs">
+                    <span class="font-bold w-20">${u.id}</span>
+                    <span class="text-slate-400 w-16">비번: ${u.pw === '1955xx' ? '초기값' : '보안변경'}</span>
+                    <div class="space-x-1">
+                        <button onclick="adminResetPw('${u.id}')" class="bg-amber-100 text-amber-700 px-2 py-1 rounded font-bold">리셋</button>
+                        <button onclick="adminDeleteUser('${u.id}')" class="bg-red-100 text-red-700 px-2 py-1 rounded font-bold">파기</button>
+                    </div>
+                </div>`;
+        });
+    } catch (error) {
+        console.error(error);
+    }
+}
 
-        function _addAccountCore(newId, type, grade) {
-            let users = JSON.parse(localStorage.getItem('itda_users'));
-            if(users.some(u => u.id === newId)) return alert("이미 등록된 ID입니다.");
-            if(!verifyMaster()) return alert("인증 권한 실패");
+async function adminAddStudent() {
+    const g = document.getElementById('add-grade').value;
+    const c = document.getElementById('add-class').value;
+    const n = document.getElementById('add-num').value;
+    if(!g || !c || !n) return alert("인적사항을 채우세요.");
+    const newId = `K-${g}${String(c).padStart(2,'0')}${String(n).padStart(2,'0')}`;
+    _addAccountCore(newId, 'student', g);
+}
 
-            users.push({ id: newId, pw: '1955xx', type: type, grade: grade });
-            localStorage.setItem('itda_users', JSON.stringify(users));
-            renderAccountList();
-            alert(`계정 [${newId}]이 신규 발급되었습니다.`);
-        }
+async function adminAddTeacher() {
+    const num = document.getElementById('add-teacher-num').value;
+    if(!num) return alert("교직원 순번을 기입하세요.");
+    const newId = `T-${String(num).padStart(3,'0')}`;
+    _addAccountCore(newId, 'teacher', 'T');
+}
 
-        function adminResetPw(targetId) {
-            if(!verifyMaster()) return alert("인증 실패");
-            let users = JSON.parse(localStorage.getItem('itda_users'));
-            let idx = users.findIndex(u => u.id === targetId);
-            users[idx].pw = '1955xx';
-            localStorage.setItem('itda_users', JSON.stringify(users));
-            renderAccountList();
-            alert(`${targetId} 계정 암호가 초기화되었습니다.`);
-        }
+async function _addAccountCore(newId, type, grade) {
+    if(!verifyMaster()) return alert("인증 권한 실패");
+    try {
+        const doc = await db.collection('users').doc(newId).get();
+        if(doc.exists) return alert("이미 등록된 ID입니다.");
 
-        function adminDeleteUser(targetId) {
-            if(!verifyMaster()) return alert("인증 실패");
-            let users = JSON.parse(localStorage.getItem('itda_users'));
-            users = users.filter(u => u.id !== targetId);
-            localStorage.setItem('itda_users', JSON.stringify(users));
-            renderAccountList();
-            alert(`${targetId} 권한 계정이 명부에서 제거되었습니다.`);
-        }
+        await db.collection('users').doc(newId).set({
+            id: newId, pw: '1955xx', type: type, grade: grade
+        });
+        renderAccountList();
+        alert(`계정 [${newId}]이 원격 데이터베이스에 신규 생성되었습니다.`);
+    } catch (error) {
+        alert("계정 생성 실패");
+    }
+}
 
-        window.onload = function() {
-            initDatabase();
-            if (sessionStorage.getItem('itda_session_id')) {
-                document.getElementById('auth-view').classList.add('hidden');
-                goHome();
-            } else {
-                showView('auth-view');
-            }
-        };
-    </script>
+async function adminResetPw(targetId) {
+    if(!verifyMaster()) return alert("인증 실패");
+    try {
+        await db.collection('users').doc(targetId).update({ pw: '1955xx' });
+        renderAccountList();
+        alert(`${targetId} 계정 암호가 초기값(1955xx)으로 변경되었습니다.`);
+    } catch (error) {
+        alert("수정 실패");
+    }
+}
+
+async function adminDeleteUser(targetId) {
+    if(!verifyMaster()) return alert("인증 실패");
+    try {
+        await db.collection('users').doc(targetId).delete();
+        renderAccountList();
+        alert(`${targetId} 계정이 DB 명부에서 영구 파기되었습니다.`);
+    } catch (error) {
+        alert("삭제 실패");
+    }
+}
+</script>
 </body>
 </html>
