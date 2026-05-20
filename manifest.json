@@ -1,0 +1,22 @@
+{
+  "name": "학생회와 학생을 잇다 (IT-DA)",
+  "short_name": "IT-DA",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme-color": "#0056b3",
+  "description": "우리 학교 학생회 공식 소통형 익명 건의 및 행정 가공 솔루션 플랫폼",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3201/3201558.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3201/3201558.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
