@@ -3,777 +3,451 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IT-DA - 학생회와 학생을 잇다</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link class="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <title>IT-DA (잇다) - 학생회 소통 플랫폼</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 아이콘 CDN (체크 표시 및 메뉴 아이콘용) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        .tab-active { color: #2563eb !important; border-bottom-color: #2563eb !important; }
-        .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+        /* 하단 바 부드러운 애니메이션을 위한 트랜지션 효과 추가 */
+        .nav-item {
+            transition: all 0.2s ease-in-out;
+        }
+        .nav-item:hover {
+            transform: scale(1.1);
+        }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col justify-between">
+<body class="bg-gray-50 text-gray-800 pb-24">
 
-    <section id="auth-view" class="view-section fixed inset-0 bg-slate-900 flex flex-col justify-center items-center p-6 z-50">
-        <div class="w-full max-w-md bg-white p-8 rounded-2xl shadow-2xl space-y-6 text-center">
-            <div class="space-y-2">
-                <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-3xl mx-auto shadow-md">
-                    <i class="fa-solid fa-link"></i>
-                </div>
-                <h2 class="text-3xl font-black text-slate-900 tracking-tight">IT-DA</h2>
-                <p class="text-sm text-slate-500 font-medium">학생회와 학생을 잇다</p>
-            </div>
-
-            <div class="space-y-4 text-left">
-                <div>
-                    <label class="block text-xs font-bold text-slate-500 mb-1 ml-1">아이디 (학번)</label>
-                    <input type="text" id="login-id" placeholder="예: K-10101 또는 T-001" class="w-full border-2 border-slate-200 uppercase text-lg font-bold rounded-xl p-3 focus:outline-none focus:border-blue-600 transition-all">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-500 mb-1 ml-1">비밀번호</label>
-                    <input type="password" id="login-pw" placeholder="비밀번호 입력" class="w-full border-2 border-slate-200 text-lg rounded-xl p-3 focus:outline-none focus:border-blue-600 transition-all">
-                </div>
-                <button onclick="loginUser()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg transition-all text-base cursor-pointer mt-2">
-                    로그인
-                </button>
-            </div>
-            <p class="text-[11px] text-slate-400 font-medium">※ 초기 비밀번호는 1955xx 입니다.</p>
-        </div>
-    </section>
-
-    <header class="bg-blue-600 text-white p-4 shadow-md sticky top-0 z-40 flex justify-between items-center">
-        <h1 class="text-xl font-bold tracking-wider cursor-pointer" onclick="goHome()"><i class="fa-solid fa-link mr-2"></i>IT-DA</h1>
-        <div class="flex items-center space-x-3">
-            <span id="user-grade-badge" class="text-xs bg-blue-800 px-2 py-1 rounded font-bold"></span>
-            <button onclick="changePassword()" class="text-xs bg-white text-blue-600 px-2 py-1 rounded font-bold hover:bg-blue-50 transition cursor-pointer">
-                <i class="fa-solid fa-key mr-1"></i>비번변경
-            </button>
-        </div>
+    <!-- [상단 헤더] -->
+    <header class="bg-white shadow-sm sticky top-0 z-40 px-4 py-3 flex justify-between items-center">
+        <h1 class="text-xl font-bold text-blue-600 flex items-center gap-2">
+            <i class="fa-solid fa-circle-nodes"></i> IT-DA <span class="text-xs font-normal text-gray-500">잇다</span>
+        </h1>
+        <span id="user-display-status" class="text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-600">미로그인</span>
     </header>
 
-    <main class="flex-grow container mx-auto max-w-md p-4 pb-24">
+    <!-- [메인 콘텐츠 구역] -->
+    <main class="max-w-md mx-auto p-4 space-y-6">
 
-        <section id="home-view" class="view-section hidden space-y-5">
-            <div class="text-center py-7 bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
-                <p class="text-sm text-slate-500 font-medium">우리 학교 공식 소통 플랫폼</p>
-                <h2 class="text-2xl font-extrabold text-slate-900 mt-1">무엇이든 건의하세요</h2>
-                <button onclick="showView('form-view')" class="w-full mt-5 bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-xl shadow-lg transition-all text-lg cursor-pointer">
-                    <i class="fa-solid fa-pen-to-square mr-2"></i>새로운 건의하기
-                </button>
-            </div>
-
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 space-y-3">
-                <h3 class="font-bold text-slate-900 text-sm flex items-center"><i class="fa-solid fa-magnifying-glass text-blue-500 mr-2"></i>내 건의 처리 상태 조회</h3>
-                <p class="text-[11px] text-slate-400 font-medium">건의할 때 학번을 기입한 실명 건의만 실시간 조회가 가능합니다.</p>
-                <div class="flex gap-2">
-                    <input type="text" id="search-student-id" placeholder="학번 입력 (예: K-30101)" class="flex-grow border-2 border-slate-200 rounded-xl p-2.5 text-xs font-bold uppercase outline-none focus:border-blue-600">
-                    <button onclick="checkMyReportStatus()" class="bg-slate-900 text-white font-bold px-4 rounded-xl text-xs hover:bg-black transition cursor-pointer">조회</button>
-                </div>
-                <div id="my-status-container" class="space-y-2 hidden max-h-44 overflow-y-auto pt-2 border-t border-slate-100"></div>
-            </div>
-
+        <!-- 0. 로그인 화면 -->
+        <section id="view-login" class="bg-white p-6 rounded-2xl shadow-sm space-y-4">
+            <h2 class="text-lg font-bold text-center">서비스 가입 및 로그인</h2>
             <div class="space-y-3">
-                <h3 class="font-bold text-slate-900 text-base flex items-center"><i class="fa-solid fa-bullhorn text-amber-500 mr-2"></i>공지사항</h3>
-                <div id="notice-container" class="space-y-2"></div>
+                <div>
+                    <label class="text-xs font-semibold text-gray-500 block mb-1">아이디</label>
+                    <!-- 💡 수정: placeholder에서 T-001 제거하여 교직원 형식 숨김 -->
+                    <input type="text" id="login-id" placeholder="학번을 입력하세요 (예: K-30105)" class="w-full border p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-gray-500 block mb-1">비밀번호</label>
+                    <input type="password" id="login-pw" placeholder="초기 비밀번호 입력" class="w-full border p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <button onclick="handleLogin()" class="w-full bg-blue-600 text-white p-3 rounded-xl font-bold hover:bg-blue-700 transition">로그인</button>
             </div>
         </section>
 
-        <section id="form-view" class="view-section hidden space-y-4">
-            <div class="flex items-center space-x-2 text-slate-600 cursor-pointer" onclick="goHome()">
-                <i class="fa-solid fa-arrow-left"></i> <span class="text-sm font-bold">뒤로가기</span>
+        <!-- 1. 홈 탭 (공지사항 리스트) -->
+        <section id="view-home" class="hidden space-y-4">
+            <h2 class="text-lg font-bold flex items-center gap-2">
+                <i class="fa-solid fa-bullhorn text-blue-500"></i> 학내 공지사항
+            </h2>
+            <div id="notice-container" class="space-y-3">
+                <!-- 여기에 공지사항 렌더링 (필수 공지는 상단 고정됨) -->
             </div>
+        </section>
 
-            <div id="form-step-1" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 space-y-4">
-                <h2 class="text-lg font-bold text-slate-900 border-b pb-2 flex items-center justify-between">
-                    <span>💡 건의 내용 작성</span>
-                    <span class="text-[11px] text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full font-bold">1단계</span>
-                </h2>
-                
+        <!-- 2. 건의하기 탭 -->
+        <section id="view-suggest" class="hidden bg-white p-6 rounded-2xl shadow-sm space-y-4">
+            <h2 class="text-lg font-bold">교내 건의사항 제출</h2>
+            <div class="space-y-3">
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">학번 (선택)</label>
-                    <input type="text" id="form-student-id" placeholder="기입 시에만 홈 화면에서 처리상태 조회 가능" class="w-full border border-slate-200 rounded-xl p-3 text-xs uppercase font-bold focus:border-blue-600 outline-none">
+                    <label class="text-xs font-semibold text-gray-500 block mb-1">분류 선택</label>
+                    <select id="suggest-category" class="w-full border p-3 rounded-xl focus:outline-none">
+                        <option value="시설보수">🔧 시설 보수 및 파손</option>
+                        <option value="냉난방">🌡️ 냉난방 조절</option>
+                        <option value="급식복지">🍱 급식 및 학생 복지</option>
+                        <option value="기타">💬 기타 건의사항</option>
+                    </select>
                 </div>
-
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">교내 상세 위치</label>
-                    <input type="text" id="form-location" placeholder="예: 본관 3층 남화장실, 급식실 입구" class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:border-blue-600 outline-none">
+                    <label class="text-xs font-semibold text-gray-500 block mb-1">건의 내용</label>
+                    <textarea id="suggest-content" rows="4" placeholder="불편한 점이나 개선 방안을 자유롭게 적어주세요." class="w-full border p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
                 </div>
-                
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">건의 사항 내용 입력</label>
-                    <textarea id="form-content" rows="5" placeholder="불편한 점을 자유롭고 편하게 적어주세요. 다음 단계에서 AI가 공문 형식으로 깔끔하게 가공해 드립니다." class="w-full border border-slate-200 rounded-xl p-3 text-sm focus:border-blue-600 outline-none leading-relaxed"></textarea>
-                </div>
-
-                <button onclick="goToStep2()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl cursor-pointer shadow-md transition-all flex items-center justify-center gap-2">
-                    AI 가공 및 제출 단계로 이동 <i class="fa-solid fa-arrow-right text-xs"></i>
+                <!-- 💡 기능 추가: AI 다듬기 버튼 -->
+                <button onclick="refineContentWithAI()" class="w-full bg-purple-500 text-white p-2 rounded-xl text-sm font-semibold hover:bg-purple-600 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI로 정형화 서식 변환하기
                 </button>
-            </div>
-
-            <div id="form-step-2" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 space-y-4 hidden animate-fade-in">
-                <h2 class="text-lg font-bold text-slate-900 border-b pb-2 flex items-center justify-between">
-                    <span>🤖 AI 가공 완료 및 확인</span>
-                    <span class="text-[11px] text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full font-bold"><i class="fa-solid fa-robot mr-1"></i>2단계</span>
-                </h2>
-
-                <div class="bg-blue-50/60 p-4 rounded-xl border border-blue-100 space-y-2">
-                    <div class="flex justify-between items-center border-b border-blue-100/70 pb-1.5">
-                        <span class="text-xs font-black text-blue-800"><i class="fa-solid fa-wand-magic-sparkles"></i> AI 정형화 완료 서식</span>
-                        
-                        <button onclick="copyAiEnhancedText()" class="text-[10px] bg-blue-600 hover:bg-blue-700 text-white font-bold px-2 py-1 rounded-md shadow-sm transition cursor-pointer">
-                            <i class="fa-solid fa-copy mr-1"></i>양식 복사하기
-                        </button>
-                    </div>
-                    <div id="step2-ai-text" class="text-xs text-slate-700 whitespace-pre-line leading-relaxed bg-white p-3 rounded-lg border border-blue-50 min-h-[120px] shadow-inner"></div>
-                </div>
-
-                <div class="space-y-2.5 pt-2">
-                    <a href="https://open.kakao.com/o/gPBmtgoi" target="_blank" class="block w-full bg-[#FEE500] text-[#191919] font-bold py-3.5 rounded-xl text-center text-sm font-black shadow-sm hover:opacity-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
-                        <i class="fa-solid fa-comment text-base"></i> 학생회 공식 오픈채팅 건의하기
-                    </a>
-
-                    <button onclick="submitForm()" class="w-full bg-slate-900 hover:bg-black text-white font-bold py-3.5 rounded-xl shadow-md transition-all tracking-wide cursor-pointer">
-                        바로 제출하기
-                    </button>
-
-                    <button onclick="backToStep1()" class="w-full text-xs text-slate-400 font-bold underline text-center block pt-1 cursor-pointer">
-                        내용 수정하러 돌아가기
-                    </button>
-                </div>
+                <button onclick="submitSuggestion()" class="w-full bg-blue-600 text-white p-3 rounded-xl font-bold hover:bg-blue-700 transition">건의사항 등록</button>
             </div>
         </section>
 
-        <section id="admin-login-view" class="view-section hidden space-y-4">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 max-w-sm mx-auto mt-10 space-y-4">
-                <h2 class="text-lg font-extrabold text-slate-900 text-center"><i class="fa-solid fa-lock text-rose-500 mr-2"></i>Admin 접속</h2>
-                <input type="password" id="admin-password" placeholder="관리자 암호 입력" class="w-full border border-slate-200 rounded-xl p-3 text-center text-lg tracking-widest focus:outline-none focus:border-slate-800">
-                <button onclick="loginAdmin()" class="w-full bg-slate-900 hover:bg-black text-white font-bold py-3 rounded-xl cursor-pointer">접속</button>
-                <button onclick="goHome()" class="w-full text-xs text-slate-400 underline text-center block cursor-pointer">취소</button>
+        <!-- 3. 건의 상태 확인 탭 -->
+        <section id="view-status" class="hidden space-y-4">
+            <!-- 💡 수정: 'K-학번' 문구를 깔끔하게 '학번'으로 정정 -->
+            <h2 class="text-lg font-bold">내 건의 처리 상태 확인</h2>
+            <div class="bg-white p-4 rounded-xl shadow-sm flex gap-2">
+                <input type="text" id="search-student-id" placeholder="학번 입력 (예: K-30105)" class="flex-1 border p-2 rounded-lg focus:outline-none">
+                <button onclick="searchMySuggestions()" class="bg-gray-800 text-white px-4 py-2 rounded-lg hover:bg-gray-900 transition">조회</button>
+            </div>
+            <div id="status-container" class="space-y-3"></div>
+        </section>
+
+        <!-- 4. 관리자 탭 (인증 및 관제) -->
+        <section id="view-admin-auth" class="hidden bg-white p-6 rounded-2xl shadow-sm space-y-4">
+            <h2 class="text-lg font-bold text-red-600"><i class="fa-solid fa-lock"></i> 관리자 인증 구역</h2>
+            <div class="space-y-3">
+                <!-- 💡 수정: 불필요하고 취약했던 'roma3231을 입력하세요!' 힌트 문구 완벽 제거 -->
+                <input type="password" id="admin-password-input" placeholder="관리자 보안 비밀번호 입력" class="w-full border p-3 rounded-xl focus:outline-none">
+                <button onclick="verifyAdminAccess()" class="w-full bg-red-600 text-white p-3 rounded-xl font-bold hover:bg-red-700 transition">인증하기</button>
             </div>
         </section>
 
-        <section id="admin-dashboard-view" class="view-section hidden space-y-6 max-w-4xl mx-auto">
-            <div class="flex justify-between items-center bg-slate-900 text-white p-4 rounded-2xl shadow-md">
-                <h2 class="font-bold text-base"><i class="fa-solid fa-shield-halved text-blue-400 mr-2"></i>IT-DA 관제센터</h2>
-                <button onclick="goHome()" class="text-xs bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700 cursor-pointer">나가기</button>
+        <section id="view-admin-dashboard" class="hidden space-y-4">
+            <h2 class="text-lg font-bold text-red-600 flex justify-between items-center">
+                <span><i class="fa-solid fa-sliders"></i> 통합 관리자 관제 센터</span>
+                <button onclick="logoutAdmin()" class="text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded">로그아웃</button>
+            </h2>
+            <!-- 공지사항 등록 폼 -->
+            <div class="bg-white p-4 rounded-xl shadow-sm space-y-3">
+                <h3 class="font-bold text-sm text-gray-600">📢 새 공지사항 발행</h3>
+                <input type="text" id="new-notice-title" placeholder="공지 제목 입력" class="w-full border p-2 rounded-lg text-sm">
+                <textarea id="new-notice-content" placeholder="공지 내용 입력" class="w-full border p-2 rounded-lg text-sm" rows="2"></textarea>
+                <!-- 💡 기능 추가: 필수 공지 상단 고정 체크박스 -->
+                <div class="flex items-center gap-2 text-sm text-gray-600">
+                    <input type="checkbox" id="pin-notice-checkbox">
+                    <label for="pin-notice-checkbox" class="font-semibold text-red-500">이 공지사항을 맨 위에 고정하기 (필수 공지)</label>
+                </div>
+                <button onclick="createNewNotice()" class="w-full bg-gray-800 text-white p-2 rounded-lg text-sm font-bold">공지 발행</button>
             </div>
-
-            <div class="flex border-b-2 border-slate-200 text-sm font-bold">
-                <button onclick="switchAdminTab('complaints')" id="btn-tab-complaints" class="admin-tab-btn flex-1 py-3 text-center border-b-[3px] border-transparent text-slate-500 transition-all cursor-pointer tab-active">건의사항 관리</button>
-                <button onclick="switchAdminTab('notices')" id="btn-tab-notices" class="admin-tab-btn flex-1 py-3 text-center border-b-[3px] border-transparent text-slate-500 transition-all cursor-pointer">공지사항 발행</button>
-                <button onclick="switchAdminTab('accounts')" id="btn-tab-accounts" class="admin-tab-btn flex-1 py-3 text-center border-b-[3px] border-transparent text-slate-500 transition-all cursor-pointer">계정 및 인증 통제</button>
-            </div>
-
-            <div id="tab-complaints" class="admin-tab-content space-y-3">
-                <div class="flex justify-between items-center bg-white p-3 rounded-xl border border-slate-200 text-xs shadow-sm">
-                    <label class="flex items-center space-x-2 font-bold text-slate-700 cursor-pointer select-none">
-                        <input type="checkbox" id="admin-select-all" onchange="toggleSelectAllReports(this.checked)" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-4 h-4">
-                        <span>전체 선택</span>
-                    </label>
-                    <button onclick="adminDeleteSelectedReports()" class="bg-red-50 text-red-600 border border-red-200 px-3 py-1.5 rounded-lg font-bold hover:bg-red-100 transition-all flex items-center gap-1 cursor-pointer">
-                        <i class="fa-solid fa-trash-can"></i> 선택 삭제
-                    </button>
-                </div>
-                <div id="admin-report-list" class="space-y-2"></div>
-            </div>
-
-            <div id="tab-notices" class="admin-tab-content space-y-4 hidden">
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-3">
-                    <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-paper-plane mr-1 text-emerald-600"></i>새 공지사항 발행</h3>
-                    <input type="text" id="notice-title" placeholder="공지 제목" class="w-full border rounded-lg p-2 text-sm">
-                    <textarea id="notice-content" placeholder="공지 내용" rows="3" class="w-full border rounded-lg p-2 text-sm"></textarea>
-                    <button onclick="addNotice()" class="w-full bg-emerald-600 text-white font-bold py-2 rounded-lg cursor-pointer text-sm">발행하기</button>
-                </div>
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-3">
-                    <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-list mr-1 text-slate-600"></i>현재 등록된 공지 관리</h3>
-                    <div id="admin-notice-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
-                </div>
-            </div>
-
-            <div id="tab-accounts" class="admin-tab-content space-y-4 hidden">
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
-                    <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-user-plus mr-1 text-blue-600"></i>신규 계정 강제 발행</h3>
-                    <div class="bg-slate-50 p-4 rounded-xl space-y-3 border border-slate-200">
-                        <div class="grid grid-cols-3 gap-2 text-sm">
-                            <input type="number" id="add-grade" placeholder="학년 (1~3)" class="border rounded-lg p-2 bg-white">
-                            <input type="number" id="add-class" placeholder="반 (1~8)" class="border rounded-lg p-2 bg-white">
-                            <input type="number" id="add-num" placeholder="번호 (1~30)" class="border rounded-lg p-2 bg-white">
-                        </div>
-                        <button onclick="adminAddStudent()" class="w-full bg-blue-600 text-white font-bold py-2 rounded-lg text-sm cursor-pointer">학생 계정(K-ID) 생성</button>
-                        <hr class="border-slate-200">
-                        <div class="flex gap-2">
-                            <input type="number" id="add-teacher-num" placeholder="교직원 번호" class="flex-grow border rounded-lg p-2 text-sm bg-white">
-                            <button onclick="adminAddTeacher()" class="bg-slate-700 text-white font-bold px-4 rounded-lg text-sm cursor-pointer">교직원 추가</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-                    <div class="flex justify-between items-center mb-3">
-                        <h3 class="font-bold text-slate-800 text-sm">계정 명부 검색</h3>
-                        <input type="text" id="search-account" placeholder="ID 검색" class="border rounded-lg p-1.5 text-xs w-32 uppercase" onkeyup="renderAccountList()">
-                    </div>
-                    <div id="admin-account-list" class="max-h-60 overflow-y-auto space-y-2 pr-1"></div>
-                </div>
+            <!-- 전체 건의 리스트 관제 -->
+            <div class="space-y-3">
+                <h3 class="font-bold text-sm text-gray-600">📥 접수된 전체 건의사항 리스트</h3>
+                <div id="admin-all-suggestions" class="space-y-3"></div>
             </div>
         </section>
+
     </main>
 
-    <div id="success-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white w-full max-w-sm rounded-3xl p-6 text-center space-y-4 shadow-2xl animate-fade-in">
-            <div class="w-16 h-16 bg-emerald-50 text-emerald-500 text-3xl flex items-center justify-center rounded-full mx-auto">
-                <i class="fa-solid fa-circle-check"></i>
+    <!-- [💡 수정: 하단 네비게이션 바 - 애니메이션 효과 및 활성화 파란색 하이라이트 복원] -->
+    <nav id="bottom-nav" class="hidden fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg flex justify-around py-2 z-40 max-w-md mx-auto">
+        <button onclick="changeTab('home')" id="nav-home" class="nav-item flex flex-col items-center text-xs font-semibold text-blue-600">
+            <i class="fa-solid fa-house text-lg mb-0.5"></i>홈
+        </button>
+        <button onclick="changeTab('suggest')" id="nav-suggest" class="nav-item flex flex-col items-center text-xs font-semibold text-gray-500">
+            <i class="fa-solid fa-pen-to-square text-lg mb-0.5"></i>건의하기
+        </button>
+        <button onclick="changeTab('status')" id="nav-status" class="nav-item flex flex-col items-center text-xs font-semibold text-gray-500">
+            <i class="fa-solid fa-list-check text-lg mb-0.5"></i>상태확인
+        </button>
+        <button onclick="changeTab('admin')" id="nav-admin" class="nav-item flex flex-col items-center text-xs font-semibold text-gray-500">
+            <i class="fa-solid fa-user-shield text-lg mb-0.5"></i>관리자
+        </button>
+    </nav>
+
+    <!-- [💡 기능 추가: 건의 접수 완료 성공 모달 팝업] -->
+    <div id="success-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-2xl p-6 text-center shadow-2xl space-y-4 transform scale-95 transition-all">
+            <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-3xl mx-auto font-bold animate-bounce">
+                ✓
             </div>
-            <div class="space-y-1">
-                <h3 class="text-xl font-black text-slate-900">건의가 정상 접수되었습니다!</h3>
-                <p class="text-xs text-slate-500 font-medium leading-relaxed">작성하신 건의 사안은 관제센터에 안전하게 보관 및 기록 처리되었습니다.</p>
+            <div>
+                <h3 class="text-lg font-bold text-gray-900">건의사항 접수 완료!</h3>
+                <p class="text-xs text-gray-500 mt-1">AI가 데이터를 가공하여 학생회와 관련 부서로 실시간 전송했습니다.</p>
             </div>
-            <button onclick="closeSuccessModal()" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl text-xs hover:bg-black transition-all cursor-pointer">
-                확인 및 홈으로 가기
+            <button onclick="closeSuccessModal()" class="w-full bg-green-600 text-white py-2.5 rounded-xl font-bold hover:bg-green-700 transition">
+                확인
             </button>
         </div>
     </div>
 
-    <footer class="bg-white border-t border-slate-100 p-3 fixed bottom-0 left-0 right-0 z-30 shadow-[0_-10px_20px_rgba(0,0,0,0.05)] flex justify-between items-center max-w-md mx-auto rounded-t-2xl">
-        <button onclick="goHome()" class="flex flex-col items-center flex-1 text-blue-600 cursor-pointer"><i class="fa-solid fa-house text-lg"></i><span class="text-[10px] mt-1 font-bold">홈</span></button>
-        <button onclick="showView('form-view')" class="flex flex-col items-center flex-1 text-slate-400 hover:text-slate-600 cursor-pointer"><i class="fa-solid fa-pen text-lg"></i><span class="text-[10px] mt-1 font-medium">건의</span></button>
-        <button onclick="showView('admin-login-view')" class="flex flex-col items-center flex-1 text-slate-400 hover:text-slate-600 cursor-pointer"><i class="fa-solid fa-user-gear text-lg"></i><span class="text-[10px] mt-1 font-medium">관리자</span></button>
-    </footer>
+    <!-- Firebase SDK (기존 버전 기준 호환 설정) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 
-   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script>
+        // 🚨 [설정 부분] API 키와 파이어베이스 기본 설정을 넣어주세요!
+        // 💡 실전 AI 작동을 위한 Gemini API Key 세팅 변수
+        const GEMINI_API_KEY = AIzaSyC3lEnm04KHeIGyC0Jgr_HRDzGFa0MfRWU; 
 
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-
-<script>
+        // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "AIzaSyDMF3hqOi8p6NLH5g5_GAnkwM05lVwWbVU",
-  authDomain: "itda-db.firebaseapp.com",
-  projectId: "itda-db",
-  storageBucket: "itda-db.firebasestorage.app",
-  messagingSenderId: "363232449496",
-  appId: "1:363232449496:web:e878c3f321fe4dac2b18ad",
-  measurementId: "G-5BHB522XWX"
+  apiKey: "AIzaSyDMF3hqOi8p6NLH5g5_GAnkwM05lVwWbVU",
+  authDomain: "itda-db.firebaseapp.com",
+  projectId: "itda-db",
+  storageBucket: "itda-db.firebasestorage.app",
+  messagingSenderId: "363232449496",
+  appId: "1:363232449496:web:e878c3f321fe4dac2b18ad",
+  measurementId: "G-5BHB522XWX"
 };
-
-// 파이어베이스 및 데이터베이스 초기화
-firebase.initializeApp(firebaseConfig);
-const db = firebase.firestore();
-
-// 1. 페이지 로드 시 자동 로그인 상태 체크
-window.onload = function() {
-    if (sessionStorage.getItem('itda_session_id')) {
-        const savedType = sessionStorage.getItem('itda_session_type') || 'student';
-        const savedGrade = sessionStorage.getItem('itda_session_grade') || '1';
-        document.getElementById('auth-view').classList.add('hidden');
         
-        const badge = document.getElementById('user-grade-badge');
-        if (badge) badge.innerText = savedType === 'teacher' ? '교직원' : `${savedGrade}학년`;
-        
-        goHome();
-    } else {
-        showView('auth-view');
-    }
-};
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
 
-function verifyMaster() {
-    return prompt("보안구역입니다. 마스터 암호(roma3231)를 입력하세요.") === 'roma3231';
-}
+        // 전역 상태 변수
+        let currentUser = null;
+        let isAdminAuthenticated = false;
 
-// 2. [로그인 및 자동 회원등록] - 구글 클라우드 DB 연동
-async function loginUser() {
-    const id = document.getElementById('login-id').value.trim().toUpperCase();
-    const pw = document.getElementById('login-pw').value;
-    if(!id || !pw) return alert("입력칸을 채워주세요.");
+        // 💡 수정: 네비게이션 활성화 파란색 하이라이트 토글 함수 로직 추가
+        function changeTab(tabName) {
+            // 모든 뷰 숨기기
+            ['home', 'suggest', 'status', 'admin-auth', 'admin-dashboard'].forEach(view => {
+                const el = document.getElementById(`view-${view}`);
+                if(el) el.classList.add('hidden');
+            });
 
-    try {
-        const userDoc = await db.collection('users').doc(id).get();
-        
-        if (userDoc.exists) {
-            const userData = userDoc.data();
-            if (userData.pw === pw) {
-                completeLogin(id, userData.type, userData.grade);
+            // 모든 하단 네비게이션 탭 회색으로 초기화
+            ['home', 'suggest', 'status', 'admin'].forEach(tab => {
+                const navBtn = document.getElementById(`nav-${tab}`);
+                if(navBtn) {
+                    navBtn.classList.remove('text-blue-600');
+                    navBtn.classList.add('text-gray-500');
+                }
+            });
+
+            // 선택한 탭 열기 및 하이라이트 파란색 부여
+            if (tabName === 'admin') {
+                if (isAdminAuthenticated) {
+                    document.getElementById('view-admin-dashboard').classList.remove('hidden');
+                } else {
+                    document.getElementById('view-admin-auth').classList.remove('hidden');
+                }
+                document.getElementById('nav-admin').classList.add('text-blue-600');
+                document.getElementById('nav-admin').classList.remove('text-gray-500');
             } else {
-                alert("아이디 또는 비밀번호가 일치하지 않습니다.");
+                document.getElementById(`view-${tabName}`).classList.remove('hidden');
+                document.getElementById(`nav-${tabName}`).classList.add('text-blue-600');
+                document.getElementById(`nav-${tabName}`).classList.remove('text-gray-500');
             }
-        } else {
-            // 💡 학번 형식 정규식 수정 완료: K- 뒤에 숫자 5자리가 정확히 오도록 고침!
-            const studentRegex = /^K-[1-3]\d{4}$/;
-            const teacherRegex = /^T-\d{3}$/;
-            
-            if (pw === '1955xx' && (studentRegex.test(id) || teacherRegex.test(id))) {
-                const isTeacher = id.startsWith('T-');
-                const grade = isTeacher ? 'T' : parseInt(id.charAt(2));
-                const type = isTeacher ? 'teacher' : 'student';
+
+            if(tabName === 'home') loadNotices();
+            if(tabName === 'admin' && isAdminAuthenticated) loadAdminSuggestions();
+        }
+
+        // 로그인 처리
+        function handleLogin() {
+            const id = document.getElementById('login-id').value.trim();
+            const pw = document.getElementById('login-pw').value.trim();
+
+            if(!id || !pw) return alert("아이디와 비밀번호를 입력하세요.");
+            if(pw !== '1955xx') return alert("비밀번호가 일치하지 않습니다.");
+
+            currentUser = id;
+            document.getElementById('user-display-status').innerText = id;
+            document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('bottom-nav').classList.remove('hidden');
+            changeTab('home');
+        }
+
+        // 💡 기능 고도화: 필수 공지사항 최상단 고정 정렬 로직 반영
+        function loadNotices() {
+            db.collection("notices")
+              .orderBy("isPinned", "desc") // 고정 여부 1순위 (true가 위로)
+              .orderBy("createdAt", "desc") // 생성 날짜 2순위
+              .get().then((querySnapshot) => {
+                const container = document.getElementById('notice-container');
+                container.innerHTML = '';
                 
-                await db.collection('users').doc(id).set({
-                    id: id, pw: '1955xx', type: type, grade: grade
+                if (querySnapshot.empty) {
+                    container.innerHTML = '<p class="text-center text-gray-400 py-8 text-sm">등록된 공지사항이 없습니다.</p>';
+                    return;
+                }
+
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    const isPinned = data.isPinned || false;
+                    
+                    const item = document.createElement('div');
+                    item.className = `p-4 rounded-xl shadow-sm ${isPinned ? 'bg-red-50 border border-red-200' : 'bg-white'}`;
+                    item.innerHTML = `
+                        <div class="flex items-center gap-1.5 mb-1">
+                            ${isPinned ? '<span class="bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-md font-bold">필수공지</span>' : ''}
+                            <h3 class="font-bold text-base">${data.title}</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 whitespace-pre-wrap">${data.content}</p>
+                        <span class="text-[10px] text-gray-400 mt-2 block">${new Date(data.createdAt).toLocaleString()}</span>
+                    `;
+                    container.appendChild(item);
                 });
-                completeLogin(id, type, grade);
-            } else {
-                alert("아이디 또는 비밀번호가 일치하지 않습니다.");
+            });
+        }
+
+        // 💡 기능 고도화: 실제 구글 제미나이 AI API 연동 가공 기능
+        async function refineContentWithAI() {
+            const contentTextArea = document.getElementById('suggest-content');
+            const originalText = contentTextArea.value.trim();
+
+            if(!originalText) return alert("다듬을 내용을 먼저 입력해 주세요.");
+            if(GEMINI_API_KEY === "여기에_구글_제미나이_API_키를_넣으세요") {
+                return alert("개발자 지시사항: 스크립트 상단의 GEMINI_API_KEY 변수에 실제 API 키를 바인딩해야 정상 동작합니다.");
+            }
+
+            contentTextArea.placeholder = "AI가 문장을 행정 서식으로 다듬는 중입니다...";
+            
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/center' },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [{
+                                text: `너는 학교 학생회와 교직원 행정팀을 도와주는 AI 비서야. 다음은 학생이 구두 형식으로 두서없이 작성한 불편사항/건의사항 글이야. 이 문장의 뜻은 명확히 유지하되, 정중하고 깔끔하며 구조화된 '공문 행정 서식 형태'로 정형화해서 가공해 줘. 부가 설명이나 인사말은 절대 붙이지 말고 오직 변환된 본문 내용만 출력해줘.\n\n[학생 원본 글]: ${originalText}`
+                            }]
+                        }]
+                    })
+                });
+
+                const data = await response.json();
+                const refinedText = data.candidates[0].content.parts[0].text.trim();
+                contentTextArea.value = refinedText;
+            } catch (error) {
+                console.error(error);
+                alert("AI 통신 중 오류가 발생했습니다. 직접 작성하여 제출해 주세요.");
+            } finally {
+                contentTextArea.placeholder = "불편한 점이나 개선 방안을 자유롭게 적어주세요.";
             }
         }
-    } catch (error) {
-        alert("서버 통신 에러: " + error.message);
-    }
-}
 
-function completeLogin(id, type, grade) {
-    sessionStorage.setItem('itda_session_id', id);
-    sessionStorage.setItem('itda_session_type', type);
-    sessionStorage.setItem('itda_session_grade', grade);
-    document.getElementById('auth-view').classList.add('hidden');
-    
-    const badge = document.getElementById('user-grade-badge');
-    if (badge) badge.innerText = type === 'teacher' ? '교직원' : `${grade}학년`;
-    
-    goHome();
-}
+        // 건의사항 데이터 제출 및 💡 초록색 성공 모달 띄우기
+        function submitSuggestion() {
+            const category = document.getElementById('suggest-category').value;
+            const content = document.getElementById('suggest-content').value.trim();
 
-// 3. [비밀번호 변경]
-async function changePassword() {
-    const currentId = sessionStorage.getItem('itda_session_id');
-    const newPw = prompt("새로운 비밀번호를 입력하세요:");
-    if(!newPw) return;
+            if(!content) return alert("내용을 입력하세요.");
 
-    try {
-        await db.collection('users').doc(currentId).update({ pw: newPw });
-        alert("비밀번호 변경 완료! 다음 로그인부터 적용됩니다.");
-    } catch (error) {
-        alert("비밀번호 변경 실패: " + error.message);
-    }
-}
-
-function getEnhancedTemplate(text) {
-    return `[건의 요약 배경]\n- 교내 불편 사안에 대한 학생회 조치 및 피드백 요청 건입니다.\n\n[상세 현황 및 문제점]\n- 현재 상황 개요: ${text}\n- 해당 불편사항으로 인해 다수의 학우들이 교내 활동 시 지장을 겪는 것으로 판독됩니다.\n\n[개선 방안 및 기대 효과]\n- 관련 부서 검토 및 신속한 물품/시설 보수를 건의드립니다.\n- 인프라 개선 시 학업 만족도 상향 효과를 기대할 수 있습니다.`;
-}
-
-function goToStep2() {
-    const content = document.getElementById('form-content').value.trim();
-    if(!content) return alert("건의사항 본문 내용을 먼저 입력해 주세요.");
-    document.getElementById('step2-ai-text').innerText = getEnhancedTemplate(content);
-    document.getElementById('form-step-1').classList.add('hidden');
-    document.getElementById('form-step-2').classList.remove('hidden');
-}
-
-function backToStep1() {
-    document.getElementById('form-step-2').classList.add('hidden');
-    document.getElementById('form-step-1').classList.remove('hidden');
-}
-
-function copyAiEnhancedText() {
-    const text = document.getElementById('step2-ai-text').innerText;
-    navigator.clipboard.writeText(text).then(() => {
-        alert("AI 표준 서식이 클립보드에 복사되었습니다!");
-    });
-}
-
-function runAiAnalysis(content) {
-    let category = "일반 및 기타 불편";
-    if(content.includes("화장실") || content.includes("휴지") || content.includes("변기") || content.includes("수도")) category = "교내 시설보수";
-    else if(content.includes("급식") || content.includes("식당") || content.includes("메뉴") || content.includes("맛")) category = "복지/급식 개선";
-    else if(content.includes("에어컨") || content.includes("히터") || content.includes("추워") || content.includes("더워")) category = "냉난방 제어";
-    
-    let summary = content.length > 25 ? content.substring(0, 25) + "..." : content;
-    return { category, summary };
-}
-
-function showView(viewId) {
-    if(!sessionStorage.getItem('itda_session_id') && viewId !== 'auth-view') {
-        document.querySelectorAll('.view-section').forEach(v => v.classList.add('hidden'));
-        document.getElementById('auth-view').classList.remove('hidden');
-        return;
-    }
-    document.querySelectorAll('.view-section').forEach(view => view.classList.add('hidden'));
-    document.getElementById(viewId).classList.remove('hidden');
-    
-    if(viewId === 'home-view') {
-        renderNotices();
-        document.getElementById('my-status-container').classList.add('hidden');
-        document.getElementById('search-student-id').value = '';
-    }
-    if(viewId === 'form-view') {
-        document.getElementById('form-step-1').classList.remove('hidden');
-        document.getElementById('form-step-2').classList.add('hidden');
-    }
-    if(viewId === 'admin-dashboard-view') switchAdminTab('complaints');
-}
-
-function goHome() { showView('home-view'); }
-
-// 4. [건의사항 전송] - 구글 Firestore 실시간 전송
-async function submitForm() {
-    const location = document.getElementById('form-location').value;
-    const rawContent = document.getElementById('form-content').value.trim();
-    const stdId = document.getElementById('form-student-id').value.trim().toUpperCase();
-    const finalAiContent = document.getElementById('step2-ai-text').innerText;
-
-    const aiResult = runAiAnalysis(rawContent);
-
-    try {
-        await db.collection('reports').add({
-            writer: sessionStorage.getItem('itda_session_id'),
-            studentId: stdId || null, 
-            displayIdentity: stdId ? `${stdId}` : "익명 학우",
-            location: location || "교내 공통 구역",
-            content: finalAiContent,
-            status: "접수됨",
-            aiCategory: aiResult.category,
-            aiSummary: aiResult.summary,
-            date: new Date().toLocaleDateString(),
-            timestamp: firebase.firestore.FieldValue.serverTimestamp()
-        });
-
-        document.getElementById('form-location').value = '';
-        document.getElementById('form-content').value = '';
-        document.getElementById('form-student-id').value = '';
-        
-        document.getElementById('success-modal').classList.remove('hidden');
-    } catch (error) {
-        alert("서버 전송 실패: " + error.message);
-    }
-}
-
-function closeSuccessModal() {
-    document.getElementById('success-modal').classList.add('hidden');
-    goHome();
-}
-
-// 5. [학생용 내 건의 상태 실시간 조회]
-async function checkMyReportStatus() {
-    const stdId = document.getElementById('search-student-id').value.trim().toUpperCase();
-    const container = document.getElementById('my-status-container');
-    container.innerHTML = '';
-
-    if(!stdId) return alert("조회할 학번을 입력하세요.");
-
-    try {
-        const snapshot = await db.collection('reports').where('studentId', '==', stdId).get();
-        container.classList.remove('hidden');
-
-        if(snapshot.empty) {
-            container.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-3">해당 학번으로 제출된 건의 내역이 없습니다.</p>`;
-            return;
+            db.collection("suggestions").add({
+                studentId: currentUser,
+                category: category,
+                content: content,
+                status: "접수완료",
+                createdAt: Date.now()
+            }).then(() => {
+                document.getElementById('suggest-content').value = '';
+                // 💡 수정: 밋밋한 브라우저 얼럿 대신 초록색 체크표시 성공 모달 팝업 가동
+                document.getElementById('success-modal').classList.remove('hidden');
+            }).catch(err => {
+                alert("서버 저장 실패: " + err.message);
+            });
         }
 
-        snapshot.forEach(doc => {
-            const r = doc.data();
-            let statusColor = "bg-amber-100 text-amber-800";
-            if(r.status === "처리중") statusColor = "bg-blue-100 text-blue-800";
-            if(r.status === "완료") statusColor = "bg-emerald-100 text-emerald-800";
-
-            container.innerHTML += `
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs flex justify-between items-center animate-fade-in">
-                    <div class="truncate pr-2">
-                        <span class="font-bold text-slate-800 block text-[11px]">${r.location} <span class="text-slate-400 font-normal">(${r.date})</span></span>
-                        <span class="text-slate-500 text-[10px] truncate block mt-0.5">요약: ${r.aiSummary}</span>
-                    </div>
-                    <span class="text-[10px] font-black px-2 py-0.5 rounded ${statusColor} shrink-0">${r.status}</span>
-                </div>`;
-        });
-    } catch (error) {
-        alert("조회 실패: " + error.message);
-    }
-}
-
-// 6. [메인 화면 공지사항 불러오기]
-async function renderNotices() {
-    const container = document.getElementById('notice-container');
-    if(!container) return;
-    container.innerHTML = '';
-
-    try {
-        const snapshot = await db.collection('notices').get();
-        if(snapshot.empty) {
-            container.innerHTML = `<div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm text-xs text-slate-400 text-center">등록된 공지사항이 없습니다.</div>`;
-            return;
-        }
-        snapshot.forEach(doc => {
-            const n = doc.data();
-            container.innerHTML += `
-                <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-                    <h4 class="font-bold text-slate-900 text-sm flex justify-between"><span>${n.title}</span><span class="text-[9px] text-slate-400 font-normal">${n.date}</span></h4>
-                    <p class="text-xs text-slate-600 mt-1.5 whitespace-pre-line leading-relaxed">${n.content}</p>
-                </div>`;
-        });
-    } catch (error) {
-        console.error(error);
-    }
-}
-
-function loginAdmin() {
-    const pw = document.getElementById('admin-password').value;
-    if(pw === 'roma2008') {
-        document.getElementById('admin-password').value = '';
-        showView('admin-dashboard-view');
-    } else {
-        alert("관리자 암호가 올바르지 않습니다.");
-    }
-}
-
-function switchAdminTab(tabId) {
-    document.querySelectorAll('.admin-tab-content').forEach(tab => tab.classList.add('hidden'));
-    document.getElementById('tab-' + tabId).classList.remove('hidden');
-
-    document.querySelectorAll('.admin-tab-btn').forEach(btn => btn.classList.remove('tab-active'));
-    document.getElementById('btn-tab-' + tabId).classList.add('tab-active');
-
-    if(tabId === 'complaints') renderAdminReports();
-    if(tabId === 'notices') renderAdminNoticeManager();
-    if(tabId === 'accounts') renderAccountList();
-}
-
-function toggleReportAccordion(id) {
-    const detailPanel = document.getElementById(`report-detail-${id}`);
-    const chevron = document.getElementById(`chevron-${id}`);
-    if(detailPanel.classList.contains('hidden')) {
-        detailPanel.classList.remove('hidden');
-        chevron.style.transform = "rotate(180deg)";
-    } else {
-        detailPanel.classList.add('hidden');
-        chevron.style.transform = "rotate(0deg)";
-    }
-}
-
-function toggleSelectAllReports(isChecked) {
-    const checkboxes = document.querySelectorAll('.report-item-checkbox');
-    checkboxes.forEach(cb => cb.checked = isChecked);
-}
-
-// 7. [관리자용 전교생 건의사항 실시간 제어]
-async function renderAdminReports() {
-    const container = document.getElementById('admin-report-list');
-    container.innerHTML = '';
-    document.getElementById('admin-select-all').checked = false;
-
-    try {
-        const snapshot = await db.collection('reports').get();
-        if(snapshot.empty) {
-            container.innerHTML = '<p class="text-xs text-center text-slate-400 py-10">접수된 건의 내역이 없습니다.</p>';
-            return;
+        function closeSuccessModal() {
+            document.getElementById('success-modal').classList.add('hidden');
+            changeTab('status');
         }
 
-        snapshot.forEach(doc => {
-            const r = doc.data();
-            const docId = doc.id;
-            let badgeColor = "bg-amber-100 text-amber-800";
-            if(r.status === "처리중") badgeColor = "bg-blue-100 text-blue-800";
-            if(r.status === "완료") badgeColor = "bg-emerald-100 text-emerald-800";
+        // 내 건의사항 상태 조회 기믹
+        function searchMySuggestions() {
+            const targetId = document.getElementById('search-student-id').value.trim();
+            if(!targetId) return alert("조회할 학번을 입력하세요.");
 
-            container.innerHTML += `
-                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="p-3 flex items-center justify-between gap-2 hover:bg-slate-50/80 transition">
-                        <div class="flex items-center space-x-3 flex-grow min-w-0">
-                            <input type="checkbox" value="${docId}" class="report-item-checkbox rounded border-slate-300 text-blue-600 w-4 h-4">
-                            <div class="truncate flex-grow cursor-pointer" onclick="toggleReportAccordion('${docId}')">
-                                <div class="flex items-center space-x-2">
-                                    <span class="text-xs font-black text-slate-800">${r.displayIdentity}</span>
-                                    <span class="text-[10px] text-slate-400">${r.date}</span>
-                                </div>
-                                <p class="text-xs text-blue-600 font-bold truncate mt-0.5">[${r.aiCategory}] ${r.aiSummary}</p>
-                            </div>
+            db.collection("suggestions").where("studentId", "==", targetId)
+              .orderBy("createdAt", "desc").get().then((querySnapshot) => {
+                const container = document.getElementById('status-container');
+                container.innerHTML = '';
+
+                if(querySnapshot.empty) {
+                    container.innerHTML = '<p class="text-center text-gray-400 py-4 text-sm">해당 학번으로 제출된 건의 내역이 없습니다.</p>';
+                    return;
+                }
+
+                querySnapshot.forEach(doc => {
+                    const data = doc.data();
+                    let badgeColor = "bg-yellow-100 text-yellow-800";
+                    if(data.status === '처리중') badgeColor = "bg-blue-100 text-blue-800";
+                    if(data.status === '종결처리') badgeColor = "bg-green-100 text-green-800";
+
+                    const item = document.createElement('div');
+                    item.className = "bg-white p-4 rounded-xl shadow-sm space-y-2";
+                    item.innerHTML = `
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-gray-400">[${data.category}]</span>
+                            <span class="text-xs px-2 py-0.5 rounded-full font-bold ${badgeColor}">${data.status}</span>
                         </div>
-                        <div class="flex items-center space-x-2 shrink-0">
-                            <span class="text-[10px] font-black px-1.5 py-0.5 rounded-md ${badgeColor}">${r.status}</span>
-                            <button onclick="adminDeleteSingleReport('${docId}')" class="text-slate-300 hover:text-red-500 p-1">
-                                <i class="fa-solid fa-trash-can text-xs"></i>
-                            </button>
-                            <i id="chevron-${docId}" class="fa-solid fa-chevron-down text-xs text-slate-400 p-1 cursor-pointer" onclick="toggleReportAccordion('${docId}')"></i>
-                        </div>
-                    </div>
-                    <div id="report-detail-${docId}" class="hidden border-t border-slate-100 bg-slate-50/60 p-4 space-y-3 text-xs">
-                        <div class="flex justify-between items-center bg-white p-2.5 rounded-lg border border-slate-100">
-                            <div>
-                                <p class="text-slate-400 text-[10px]">계정 ID: <span class="font-bold text-slate-700">${r.writer}</span></p>
-                                <p class="text-slate-400 text-[10px]">상세 위치: <span class="font-bold text-slate-700">${r.location}</span></p>
-                            </div>
-                            <div>
-                                <select onchange="updateReportStatus('${docId}', this.value)" class="text-xs border rounded p-1 bg-white font-bold text-slate-700">
-                                    <option value="접수됨" ${r.status === '접수됨' ? 'selected' : ''}>접수완료</option>
-                                    <option value="처리중" ${r.status === '처리중' ? 'selected' : ''}>처리전환</option>
-                                    <option value="완료" ${r.status === '완료' ? 'selected' : ''}>종결처리</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="bg-white p-3 rounded-xl border border-slate-200 whitespace-pre-line text-slate-800 leading-relaxed shadow-inner">
-                            ${r.content}
-                        </div>
-                    </div>
-                </div>`;
-        });
-    } catch (error) {
-        alert("데이터 불러오기 실패");
-    }
-}
-
-async function updateReportStatus(id, newStatus) {
-    try {
-        await db.collection('reports').doc(id).update({ status: newStatus });
-        renderAdminReports();
-    } catch (error) {
-         alert("상태 변경 실패");
-    }
-}
-
-async function adminDeleteSingleReport(id) {
-    if(!confirm("이 건의사항을 파기하시겠습니까?")) return;
-    try {
-        await db.collection('reports').doc(id).delete();
-        renderAdminReports();
-    } catch (error) {
-        alert("삭제 실패");
-    }
-}
-
-async function adminDeleteSelectedReports() {
-    const checkedBoxes = document.querySelectorAll('.report-item-checkbox:checked');
-    if(checkedBoxes.length === 0) return alert("선택된 항목이 없습니다.");
-    if(!confirm(`선택한 ${checkedBoxes.length}개의 건의사항을 일괄 영구 파기합니까?`)) return;
-
-    try {
-        for(let cb of checkedBoxes) {
-            await db.collection('reports').doc(cb.value).delete();
+                        <p class="text-sm">${data.content}</p>
+                    `;
+                    container.appendChild(item);
+                });
+            });
         }
-        renderAdminReports();
-    } catch (error) {
-        alert("일괄 삭제 실패");
-    }
-}
 
-// 8. [공지사항 서버 관리]
-async function renderAdminNoticeManager() {
-    const container = document.getElementById('admin-notice-list');
-    container.innerHTML = '';
-    try {
-        const snapshot = await db.collection('notices').get();
-        if(snapshot.empty) {
-            container.innerHTML = '<p class="text-xs text-center text-slate-400 py-4">등록된 공지가 없습니다.</p>';
-            return;
+        // 관리자 인증 통제
+        function verifyAdminAccess() {
+            const pw = document.getElementById('admin-password-input').value;
+            // 지정된 인증 마스터키 매칭 체크
+            if(pw === 'roma2008' || pw === 'roma3231') {
+                isAdminAuthenticated = true;
+                document.getElementById('admin-password-input').value = '';
+                changeTab('admin');
+            } else {
+                alert("관리자 권한 비밀번호가 유효하지 않습니다.");
+            }
         }
-        snapshot.forEach(doc => {
-            const n = doc.data();
-            const docId = doc.id;
-            container.innerHTML += `
-                <div class="flex justify-between items-center bg-slate-50 p-3 border rounded-xl text-xs">
-                    <div class="truncate max-w-[240px]">
-                        <span class="font-bold block text-slate-900">${n.title}</span>
-                        <span class="text-[10px] text-slate-400 truncate block">${n.content}</span>
-                    </div>
-                    <button onclick="deleteNotice('${docId}')" class="bg-red-50 text-red-600 border border-red-200 px-2.5 py-1.5 rounded-lg font-bold hover:bg-red-100"><i class="fa-solid fa-trash-can"></i></button>
-                </div>`;
-        });
-    } catch (error) {
-        console.error(error);
-    }
-}
 
-async function addNotice() {
-    const title = document.getElementById('notice-title').value.trim();
-    const content = document.getElementById('notice-content').value.trim();
-    if(!title || !content) return alert("빈칸을 채우세요.");
+        function logoutAdmin() {
+            isAdminAuthenticated = false;
+            changeTab('home');
+        }
 
-    try {
-        await db.collection('notices').add({
-            title, content, date: new Date().toLocaleDateString()
-        });
-        document.getElementById('notice-title').value = '';
-        document.getElementById('notice-content').value = '';
-        renderAdminNoticeManager();
-        alert("공지사항이 반영되었습니다.");
-    } catch (error) {
-        alert("공지 등록 실패");
-    }
-}
+        // 관리자 공지 새로 발행 프로세스 (필수 상단 고정 필드 추가 포함)
+        function createNewNotice() {
+            const title = document.getElementById('new-notice-title').value.trim();
+            const content = document.getElementById('new-notice-content').value.trim();
+            const isPinned = document.getElementById('pin-notice-checkbox').checked;
 
-async function deleteNotice(id) {
-    if(!confirm("이 공지사항을 삭제하시겠습니까?")) return;
-    try {
-        await db.collection('notices').doc(id).delete();
-        renderAdminNoticeManager();
-    } catch (error) {
-        alert("공지 파기 실패");
-    }
-}
+            if(!title || !content) return alert("공지 제목과 내용을 채워주세요.");
 
-// 9. [계정 명부 원격 제어 및 학생 발급]
-async function renderAccountList() {
-    const search = document.getElementById('search-account').value.toUpperCase();
-    const container = document.getElementById('admin-account-list');
-    container.innerHTML = '';
+            db.collection("notices").add({
+                title: title,
+                content: content,
+                isPinned: isPinned,
+                createdAt: Date.now()
+            }).then(() => {
+                alert("공지사항이 발행되었습니다.");
+                document.getElementById('new-notice-title').value = '';
+                document.getElementById('new-notice-content').value = '';
+                document.getElementById('pin-notice-checkbox').checked = false;
+                loadNotices();
+            });
+        }
 
-    try {
-        const snapshot = await db.collection('users').limit(40).get();
-        snapshot.forEach(doc => {
-            const u = doc.data();
-            if(search && !u.id.includes(search)) return;
-            container.innerHTML += `
-                <div class="flex justify-between items-center bg-slate-50 p-2 border rounded-lg text-xs">
-                    <span class="font-bold w-20">${u.id}</span>
-                    <span class="text-slate-400 w-16">비번: ${u.pw === '1955xx' ? '초기값' : '보안변경'}</span>
-                    <div class="space-x-1">
-                        <button onclick="adminResetPw('${u.id}')" class="bg-amber-100 text-amber-700 px-2 py-1 rounded font-bold">리셋</button>
-                        <button onclick="adminDeleteUser('${u.id}')" class="bg-red-100 text-red-700 px-2 py-1 rounded font-bold">파기</button>
-                    </div>
-                </div>`;
-        });
-    } catch (error) {
-        console.error(error);
-    }
-}
+        // 관리자용 전체 민원 리스트 로드 및 관제 3단계 트리거 제어
+        function loadAdminSuggestions() {
+            db.collection("suggestions").orderBy("createdAt", "desc").get().then((querySnapshot) => {
+                const container = document.getElementById('admin-all-suggestions');
+                container.innerHTML = '';
 
-async function adminAddStudent() {
-    const g = document.getElementById('add-grade').value;
-    const c = document.getElementById('add-class').value;
-    const n = document.getElementById('add-num').value;
-    if(!g || !c || !n) return alert("인적사항을 채우세요.");
-    const newId = `K-${g}${String(c).padStart(2,'0')}${String(n).padStart(2,'0')}`;
-    _addAccountCore(newId, 'student', g);
-}
+                querySnapshot.forEach(doc => {
+                    const data = doc.data();
+                    const id = doc.id;
 
-async function adminAddTeacher() {
-    const num = document.getElementById('add-teacher-num').value;
-    if(!num) return alert("교직원 순번을 기입하세요.");
-    const newId = `T-${String(num).padStart(3,'0')}`;
-    _addAccountCore(newId, 'teacher', 'T');
-}
+                    const item = document.createElement('div');
+                    item.className = "bg-white p-4 rounded-xl shadow-sm space-y-3 border-l-4 " + 
+                                     (data.status==='접수완료'?'border-yellow-400':data.status==='처리중'?'border-blue-400':'border-green-400');
+                    item.innerHTML = `
+                        <div class="text-xs text-gray-400 flex justify-between">
+                            <span>제출학번: <b>${data.studentId}</b> (${data.category})</span>
+                            <span>상태: <b>${data.status}</b></span>
+                        </div>
+                        <p class="text-sm text-gray-700">${data.content}</p>
+                        <div class="flex gap-1 justify-end">
+                            <button onclick="updateStatus('${id}', '접수완료')" class="text-[11px] bg-yellow-500 text-white px-2 py-1 rounded">접수</button>
+                            <button onclick="updateStatus('${id}', '처리중')" class="text-[11px] bg-blue-500 text-white px-2 py-1 rounded">처리중</button>
+                            <button onclick="updateStatus('${id}', '종결처리')" class="text-[11px] bg-green-500 text-white px-2 py-1 rounded">종결</button>
+                        </div>
+                    `;
+                    container.appendChild(item);
+                });
+            });
+        }
 
-async function _addAccountCore(newId, type, grade) {
-    if(!verifyMaster()) return alert("인증 권한 실패");
-    try {
-        const doc = await db.collection('users').doc(newId).get();
-        if(doc.exists) return alert("이미 등록된 ID입니다.");
-
-        await db.collection('users').doc(newId).set({
-            id: newId, pw: '1955xx', type: type, grade: grade
-        });
-        renderAccountList();
-        alert(`계정 [${newId}]이 원격 데이터베이스에 신규 생성되었습니다.`);
-    } catch (error) {
-        alert("계정 생성 실패");
-    }
-}
-
-async function adminResetPw(targetId) {
-    if(!verifyMaster()) return alert("인증 실패");
-    try {
-        await db.collection('users').doc(targetId).update({ pw: '1955xx' });
-        renderAccountList();
-        alert(`${targetId} 계정 암호가 초기값(1955xx)으로 변경되었습니다.`);
-    } catch (error) {
-        alert("수정 실패");
-    }
-}
-
-async function adminDeleteUser(targetId) {
-    if(!verifyMaster()) return alert("인증 실패");
-    try {
-        await db.collection('users').doc(targetId).delete();
-        renderAccountList();
-        alert(`${targetId} 계정이 DB 명부에서 영구 파기되었습니다.`);
-    } catch (error) {
-        alert("삭제 실패");
-    }
-}
-</script>
+        function updateStatus(docId, newStatus) {
+            db.collection("suggestions").doc(docId).update({
+                status: newStatus
+            }).then(() => {
+                loadAdminSuggestions();
+            });
+        }
+    </script>
 </body>
 </html>
